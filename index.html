@@ -182,4 +182,251 @@
   }
 
   /* Modal */
-  .modal-
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: #16161a;
+    border: 1px solid #451a1f;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 360px;
+    padding: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-task {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0 0 14px;
+    color: var(--text);
+  }
+
+  .modal input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #3f3f46;
+    background: #0c0c0e;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+    margin-bottom: 14px;
+  }
+
+  .modal input:focus {
+    border-color: var(--accent-red);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background: var(--accent-green);
+    color: #052e16;
+    font-weight: 700;
+  }
+
+  .btn-primary:active {
+    background: #059669;
+  }
+
+  .btn-secondary {
+    background: #27272a;
+    color: var(--text);
+  }
+
+  .btn-danger {
+    background: rgba(220, 38, 38, 0.18);
+    color: #f87171;
+    flex: 0 0 auto;
+    padding: 11px 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Бинго <span>гостей</span></h1>
+    <p class="subtitle">1 человек = 1 клетка. Нажми на квадрат и впиши имя. Закрой все 16 клеток, чтобы собрать бинго!</p>
+  </header>
+
+  <div class="status-bar">
+    <div class="stat">Закрыто: <span id="done-count">0</span> / 16</div>
+    <button class="reset-btn" id="reset-all">Сбросить</button>
+  </div>
+
+  <div class="bingo-banner" id="bingo-banner">
+    <div>БИНГО! Все 16 клеток собраны!</div>
+    <small>Покажи этот экран организаторам или на баре</small>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal">
+    <p class="modal-task" id="modal-task"></p>
+    <input type="text" id="name-input" placeholder="Впиши имя гостя..." maxlength="24" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="clear-cell" title="Очистить клетку">Удалить</button>
+      <button class="btn btn-secondary" id="cancel-modal">Отмена</button>
+      <button class="btn btn-primary" id="save-cell">Готово</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TASKS = [
+    "Был(а) больше чем в 10 странах",
+    "Есть татуировка или пирсинг",
+    "Водит машину (есть права)",
+    "Опаздывает вообще везде",
+    "Дома живет экзотический питомец",
+    "Знает больше 2 иностранных языков",
+    "Наиграл(а) 1000+ часов в игру",
+    "Родился(ась) с тобой в один месяц",
+    "Такой же цвет глаз, как у тебя",
+    "Учится в другой группе",
+    "Приехал(а) из другого города или с края города",
+    "Никогда не смотрел(а) «Гарри Поттера»",
+    "Сова: ложится после 3–4 утра",
+    "Пьет по 3+ чашки кофе в день",
+    "Не верит в гороскопы",
+    "Свободная клетка (любой факт)"
+  ];
+
+  const STORAGE_KEY = "party_bingo_full_v1";
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || Array(16).fill("");
+  let activeIndex = null;
+
+  const gridEl = document.getElementById("grid");
+  const doneCountEl = document.getElementById("done-count");
+  const bannerEl = document.getElementById("bingo-banner");
+
+  const backdropEl = document.getElementById("modal-backdrop");
+  const modalTaskEl = document.getElementById("modal-task");
+  const nameInputEl = document.getElementById("name-input");
+  const clearBtn = document.getElementById("clear-cell");
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function render() {
+    gridEl.innerHTML = "";
+    const doneCount = state.filter(name => name.trim() !== "").length;
+    doneCountEl.textContent = doneCount;
+
+    if (doneCount === 16) {
+      bannerEl.classList.add("visible");
+    } else {
+      bannerEl.classList.remove("visible");
+    }
+
+    TASKS.forEach((task, idx) => {
+      const name = state[idx].trim();
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      if (name) {
+        cell.classList.add("done");
+      }
+
+      const taskDiv = document.createElement("div");
+      taskDiv.className = "cell-text";
+      taskDiv.textContent = task;
+
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "cell-name";
+      nameDiv.textContent = name ? name : "+ имя";
+
+      cell.appendChild(taskDiv);
+      cell.appendChild(nameDiv);
+      cell.addEventListener("click", () => openModal(idx));
+      gridEl.appendChild(cell);
+    });
+  }
+
+  function openModal(idx) {
+    activeIndex = idx;
+    modalTaskEl.textContent = TASKS[idx];
+    nameInputEl.value = state[idx];
+    clearBtn.style.display = state[idx].trim() ? "block" : "none";
+    backdropEl.classList.add("open");
+    setTimeout(() => nameInputEl.focus(), 50);
+  }
+
+  function closeModal() {
+    backdropEl.classList.remove("open");
+    activeIndex = null;
+  }
+
+  document.getElementById("save-cell").addEventListener("click", () => {
+    if (activeIndex !== null) {
+      state[activeIndex] = nameInputEl.value.trim();
+      saveState();
+      render();
+    }
+    closeModal();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (activeIndex !== null) {
+      state[activeIndex] = "";
+      saveState();
+      render();
+    }
+    closeModal();
+  });
+
+  document.getElementById("cancel-modal").addEventListener("click", closeModal);
+
+  backdropEl.addEventListener("click", (e) => {
+    if (e.target === backdropEl) closeModal();
+  });
+
+  nameInputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      document.getElementById("save-cell").click();
+    }
+  });
+
+  document.getElementById("reset-all").addEventListener("click", () => {
+    if (confirm("Очистить всю карточку?")) {
+      state = Array(16).fill("");
+      saveState();
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
