@@ -1,4 +1,4 @@
-[index-2.html](https://github.com/user-attachments/files/35907233/index-2.html)
+[index.html](https://github.com/user-attachments/files/35907233/index-2.html)
 # bingo<!DOCTYPE html>
 <html lang="ru">
 <head>
